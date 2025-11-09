@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asistente Virtual - Proyecto Escolar</title>
+  <style>
+    body {
+      font-family: "Segoe UI", sans-serif;
+      background-color: #f0f2f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+    }
+
+    .chat-container {
+      width: 380px;
+      background: white;
+      border-radius: 15px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .chat-header {
+      background: #0058ff;
+      color: white;
+      text-align: center;
+      padding: 15px;
+      font-weight: bold;
+    }
+
+    .chat-body {
+      flex: 1;
+      padding: 15px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .message {
+      padding: 10px 14px;
+      border-radius: 15px;
+      max-width: 80%;
+      word-wrap: break-word;
+      font-size: 14px;
+    }
+
+    .user {
+      align-self: flex-end;
+      background: #e1f0ff;
+    }
+
+    .bot {
+      align-self: flex-start;
+      background: #f2f2f2;
+    }
+
+    .chat-footer {
+      display: flex;
+      border-top: 1px solid #ddd;
+    }
+
+    input {
+      flex: 1;
+      border: none;
+      padding: 12px;
+      outline: none;
+      font-size: 14px;
+    }
+
+    button {
+      background: #0058ff;
+      color: white;
+      border: none;
+      padding: 0 20px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #003db8;
+    }
+  </style>
+</head>
+<body>
+  <div class="chat-container">
+    <div class="chat-header">
+      Asistente Virtual - Proyecto Escolar
+    </div>
+
+    <div class="chat-body" id="chat-body">
+      <div class="message bot">
+        ¡Hola! Soy tu asistente virtual. ¿En qué puedo ayudarte hoy?
+      </div>
+    </div>
+
+    <div class="chat-footer">
+      <input id="mensaje" type="text" placeholder="Escribe tu mensaje..." />
+      <button onclick="enviarMensaje()">Enviar</button>
+    </div>
+  </div>
+
+  <script>
+    const chatBody = document.getElementById("chat-body");
+    const input = document.getElementById("mensaje");
+
+    async function enviarMensaje() {
+      const mensaje = input.value.trim();
+      if (!mensaje) return;
+
+      agregarMensaje(mensaje, "user");
+      input.value = "";
+
+      try {
+        const respuesta = await fetch("http://localhost:5678/webhook-test/chatbot", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: mensaje }),
+        });
+
+        const data = await respuesta.json();
+
+        if (data && (data.text || data.response)) {
+          agregarMensaje(data.text || data.response, "bot");
+        } else {
+          agregarMensaje("No recibí una respuesta del servidor.", "bot");
+        }
+      } catch (error) {
+        console.error(error);
+        agregarMensaje("Error al conectar con el asistente.", "bot");
+      }
+    }
+
+    function agregarMensaje(texto, tipo) {
+      const msg = document.createElement("div");
+      msg.className = `message ${tipo}`;
+      msg.textContent = texto;
+      chatBody.appendChild(msg);
+      chatBody.scrollTop = chatBody.scrollHeight;
+    }
+
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") enviarMensaje();
+    });
+  </script>
+</body>
+</html>
